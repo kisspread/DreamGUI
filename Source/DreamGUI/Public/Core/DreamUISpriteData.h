@@ -77,7 +77,10 @@ private:
 		bool bUseEdgePixelPadding = true;
 private:
 	bool bIsInitialized = false;
-	UPROPERTY(Transient)TObjectPtr<UTexture2D> AtlasTexture = nullptr;
+	// The atlas manager, static atlas, or source sprite owns the texture. Startup sprite assets
+	// can be excluded from GC, so this cached handle must not keep a transient atlas page alive.
+	UPROPERTY(Transient)
+	TWeakObjectPtr<UTexture2D> AtlasTexture;
 	bool PackSprite();
 	void CheckSpriteTexture();
 public:

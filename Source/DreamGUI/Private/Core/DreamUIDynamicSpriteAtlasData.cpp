@@ -307,14 +307,15 @@ bool FDreamUIDynamicSpriteAtlasData::TryPackSpriteIntoExistingPages(UDreamUISpri
 		}
 		//this area can fit the texture, then copy pixels to the area
 		{
-			Sprite->AtlasTexture = this->AtlasTextureArray[i];
+			UTexture2D* Texture = AtlasTextureArray[i].Get();
+			Sprite->AtlasTexture = Texture;
 			//remove space
 			PackedRect.x += SpaceBetweenSprites;
 			PackedRect.y += SpaceBetweenSprites;
 			PackedRect.width -= SpaceBetweenSprites + SpaceBetweenSprites;
 			PackedRect.height -= SpaceBetweenSprites + SpaceBetweenSprites;
 			//pixels
-			CopySpriteTextureToAtlas(Sprite, Sprite->AtlasTexture, PackedRect, SpaceBetweenSprites);
+			CopySpriteTextureToAtlas(Sprite, Texture, PackedRect, SpaceBetweenSprites);
 			//add to Sprite
 			auto AtlasTextureSize = this->GetAtlasTextureSize();
 			float InvAtlasTextureSize = 1.0f / AtlasTextureSize;
