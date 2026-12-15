@@ -154,7 +154,7 @@ python Tools/Tests/static_checks.py --list-rules
 | `layering` | error | 包含了上层的下层模块没法和它拆开 |
 | `layering-stale` | error | 待拆的边的清单只减不增：已经不存在的边要从清单上拿掉 |
 | `engine-private-path` | error | 引擎的 `Private` 和 `Internal` 头文件会不打招呼地在版本之间变化；插件只通过公开头文件读引擎 |
-| `preset-names` | 错误 | 屏幕通过指定另一个预设来改变外观，因此 `DUI/Presets/` 中的每个预设都会声明 `Default.dui` 所声明的资源和样式 |
+| `preset-names` | 错误 | 屏幕通过指定另一个预设来改变外观，因此 `DreamSource/UI/Presets/` 中的每个预设都会声明 `Default.dui` 所声明的资源和样式 |
 
 一个应当保留的发现，可以就地放行（写在那一行或上一行），或者写进 `static-checks-allow.json`（路径 glob、可选的正则、理由）：
 
@@ -195,11 +195,11 @@ pwsh -NoProfile -File Tools\TestHost\New-DreamGUITestHost.ps1 -Root <host dir> -
 
 | 部件 | 在哪 |
 | --- | --- |
-| 屏幕 | `Tools/TestHost/Template/DUI/TextSmoke.dui`，拷到宿主的 `DUI/` |
+| 屏幕 | `Tools/TestHost/Template/DreamSource/UI/TextSmoke.dui`，拷到宿主的 `DreamSource/UI/` |
 | 资产 | `/Game/DreamGUISmoke`，由 `Tools/TestHost/make_text_smoke_assets.py` 生成 |
 | 探针 | 宿主游戏模块里的 `DreamGUIPackagedSmoke.cpp`，由 `-DreamGUITextSmoke=<dir>` 打开，Shipping 也可以 |
 | 对比 | `Tools/Tests/compare_text_smoke.py`，两次运行一致时退出码 0 |
 
 探针等玩家就位，把 `WBP_TextSmoke` 放上视口，等每个字形落地、小字稳定，然后写出 `TextSmoke.json`（每段文本的显示列表、字体的回答、回退条目、ICU 的回退、安全区、帧时间、`DreamGUI.Memory Json` 的内存报告）和视口截图 `TextSmoke.png`，再让游戏退出。整个流程——构建编辑器目标、生成资产、构建游戏目标的 Development 和 Shipping、未烹饪的参考运行、带 `-I18NPreset=EFIGSCJK` 的烹饪打包、打包后的运行、对比——要构建两个目标并烹饪，在作者的机器上大约一个小时；写成一个脚本放后台跑。完整命令在 `Tools/TestHost/README.md` 里。
 
-**发版闸门**是一个版本打 tag 之前要过的：BuildPlugin（为编辑器、为游戏目标的 Development 和 Shipping 编译插件），加上这个打包文本冒烟测试。**闸门没为某个版本跑过之前，那个版本的打包游戏就没有被运行过。** Win64 是唯一被构建和运行过的平台，见[平台](../guides/platforms.md)。
+**发版闸门**是一个版本打 tag 之前要过的：BuildPlugin（为编辑器、为游戏目标的 Development 和 Shipping 编译插件），加上这个打包文本冒烟测试。**闸门没为某个版本跑过之前，那个版本的打包 Win64 游戏就没有被运行过。** 这套测试只在 Win64 上运行；除闸门之外，Android arm64 做过一次真机冒烟测试。参见[平台](../guides/platforms.md)。

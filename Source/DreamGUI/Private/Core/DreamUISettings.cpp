@@ -135,7 +135,16 @@ bool UDreamUISettings::GetAsyncGlyphRasterization()
 
 int32 UDreamUISettings::GetAsyncGlyphSyncBudgetPerFrame()
 {
+#if PLATFORM_ANDROID
+	return GetDefault<UDreamUISettings>()->AndroidAsyncGlyphSyncBudgetPerFrame;
+#else
 	return GetDefault<UDreamUISettings>()->AsyncGlyphSyncBudgetPerFrame;
+#endif
+}
+
+float UDreamUISettings::GetAsyncGlyphSyncBudgetMs()
+{
+	return FMath::Max(GetDefault<UDreamUISettings>()->AsyncGlyphSyncBudgetMs, 0.0f);
 }
 
 int32 UDreamUISettings::GetCoverageGlyphSyncBudgetPerFrame()

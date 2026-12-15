@@ -13,6 +13,28 @@ after 3 for 2.1.0 -- so the engine never takes 1.0.0 for the older of the two.
 
 ### New
 
+- **Android arm64 builds, cooks and runs on a handset.** A UE 5.8.4 Development game built with Android clang, its content
+  cooked to ETC2 for OpenGL ES 3.1 and Vulkan ES 3.1 with no errors or warnings, and the signed gallery ran on one
+  handset. Not a Shipping, Meta Quest or full-suite run; see [Platforms](Docs/guides/platforms.md).
+
+- **A large page can open over several frames.** `OpenScreenBudgeted` on the screen UI subsystem loads the page's
+  class asynchronously and builds the page a slice at a time on the game thread, filling each frame up to
+  `CreationFrameTargetMs` (33.3 ms); the request hands the page out only once it is attached and turned on, and can be
+  cancelled until then. Synchronous creation, `AddToViewport` and `PushPageAsync` are unchanged. See
+  [Opening a large screen over several frames](Docs/concepts/canvas.md#opening-a-large-screen-over-several-frames).
+
+- **DreamGUI's own pipelines are compiled before the frame that first draws with them.** The first time DreamGUI
+  draws into a target of a given format and sample count, it gathers every graphics pipeline its own shaders can draw
+  into that target with -- the batches, the compositor, post-process, backdrop effects, background blur, pixel sort,
+  layer styles, and the HDR encode when the output is HDR -- and hands them to the engine's PSO precache, whose worker
+  threads compile them. A screen that opens later finds them compiled, instead of holding a frame for the driver. The
+  engine never calls a registered global-shader collector on Android or iOS (`GlobalShaderMode=0` in `BaseEngine.ini`),
+  so DreamGUI asks for its own on every platform. It needs an RHI that precaches PSOs and `r.PSOPrecaching` on;
+  `dreamgui.PSOPrecache` turns it off (`0`) or also logs the targets (`2`). On one Android handset (Vulkan, 4 samples)
+  that is 169 pipelines, gathered in about 25 ms on the render thread, and a warm launch opened every screen of a demo
+  without a pipeline compile in a frame, where the first had cost 3.2 s. See
+  [Pipeline compiles](Docs/guides/platforms.md#pipeline-compiles).
+
 - **The source builds on Unreal Engine 5.5 and 5.6 as well as 5.8.** One branch for every engine: the descriptor no longer
   names an `EngineVersion`, and the differences between engines are answered in one header, `DreamGUIEngineCompat.h`.
   The editor target and a Development game compile on 5.5 and 5.6; 5.7 was read against its source and not compiled.
@@ -435,6 +457,42 @@ after 3 for 2.1.0 -- so the engine never takes 1.0.0 for the older of the two.
 
 ### Changed
 
+- **Loading a `.dui`-backed Blueprint keeps its saved hierarchy while the file is unchanged.** The compile the engine
+  runs as a Blueprint loads used to build the tree from the `.dui` again, and that build loaded every texture and asset
+  the file names synchronously from inside the Blueprint's own package load -- in a cook, a recursive sync load and a
+  partially loaded package for each, on every `.dui` widget. A clean build now records a fingerprint of what it was
+  built from (the file, every file it `use`s, the *Source File* path, the builder, plugin and engine versions) on the
+  asset, and a load whose files still match keeps the saved tree. A changed file, a build that reported anything, and
+  every compile somebody asks for (the Compile button, the source watcher, `DreamUICompileWidgets`) build from the file
+  as before. See [`.dui`: a Blueprint's source file](Docs/concepts/widget-blueprints.md#dui-a-blueprints-source-file).
+
+- **`.dui` sources live in `DreamSource/UI/`.** A project's files go in `<Project>/DreamSource/UI/` by default, a folder
+  set in *Project Settings ▸ Dream Source ▸ UI* (`SourceDirectory` in `Config/DefaultDreamSource.ini`); a plugin's go in
+  `<Plugin>/DreamSource/UI/`, and DreamGUI's presets are now in `DreamSource/UI/Presets/`. An older project's `DUI/`
+  folder is still read while it has no `DreamSource/UI/`, with a notice in the Output Log and an editor notification
+  that offers to move it (*Migrate*, *Don't show again*, *Later*); with both present, `DreamSource/UI/` wins and `DUI/`
+  is ignored with a warning. Paths written relative to a source folder (`use "Panels/Row.dui"`, a Blueprint's *Source
+  File*) do not change. See [Project layout](Docs/getting-started/project-layout.md#where-dui-files-live).
+
+- **The editor's data for VS Code is one SQLite database.** `Intermediate/DreamSource/ui.db` holds the symbols and the
+  compiler's diagnostics that `DUI/.dui-symbols.json` and `DUI/.dui-diagnostics.json` held; `DreamUI.ExportSymbols`
+  writes only the rows that changed. The bridge's drop folder moved from `Saved/DreamGUI/Bridge/` to
+  `Intermediate/DreamSource/UI/Bridge/`, with the same protocol. Version 0.13.0 of the VS Code extension reads both and
+  needs VS Code 1.147 or later; it still reads the old files from an older plugin. See
+  [The VS Code extension](Docs/tools/vscode.md#the-symbols-intermediatedreamsourceuidb).
+
+- **Cold text on Android waits for the worker, not the frame.** With asynchronous glyph rasterization on, Android
+  generates no outline-field glyphs on the game thread by default: an uncached glyph the worker supports reserves its
+  advance at once and its ink appears when the worker finishes; cached glyphs are not delayed. In one handset run the
+  longest cold layout pass fell from about 710 ms to 5 ms. The allowance is a setting of its own,
+  `AndroidAsyncGlyphSyncBudgetPerFrame` (0, Meta Quest included), beside `AsyncGlyphSyncBudgetPerFrame` (24, every other
+  platform). See [Fonts and packaging](Docs/guides/fonts-and-packaging.md#cold-text-on-android).
+
+- **Building and attaching a large page costs far less on the game thread.** Marking widgets for layout checked each
+  against every widget already marked, looking a part up by name built a string and a name for every widget it passed,
+  registering a widget searched the world's whole registry, and a page attached to the screen before getting its own
+  canvas moved every visual twice. On an Android handset the NOCTURNE settings page went from 1.17 s, with frames of
+  up to 62 ms, to 0.23 s with none over 29 ms on the game thread; the archive page from 0.35 s to 0.12 s.
 - **`Center` where the enum says `Middle` names the right word.** A text's own vertical alignment says `Middle` and a
   slot's says `Center`; DUI4005 for either spelling in the other's place now ends `(did you mean 'Middle'?)` (or
   `'Center'`). The worked example in the manual compiles and lays out as written, and the language pages say which way
@@ -606,6 +664,30 @@ after 3 for 2.1.0 -- so the engine never takes 1.0.0 for the older of the two.
 
 ### Fixed
 
+- **A packaged Development game no longer stops at its first garbage collection.** The plugin's white solid sprite is
+  loaded by class-default-object constructors, so in a packaged game it sits in the disregard-for-GC pool; once it was
+  drawn it referenced the atlas page it was packed into -- a transient texture nothing roots -- and the first collection,
+  about a minute in, failed `Encountered 1 object(s) breaking Disregard for GC assumptions`. Shipping and the editor do
+  not run that check. The sprite's page reference no longer counts for the collector (the atlas owns the page, below),
+  and a test pins it.
+
+- **A test run or a commandlet no longer writes the diagnostics VS Code shows.** The compiler's diagnostics are now
+  written only by the editor the author works in -- the process that owns the bridge. A test suite's deferred write could
+  land between two tests, after the automation flag was down, and leave a fixture's file in the project's Problems panel.
+
+- **A sprite keeps its atlas page, and a material that falls back keeps drawing.** Both stopped the gallery on an
+  Android handset. A runtime sprite no longer owns its cached atlas page -- the atlas does -- and a sprite whose page was
+  collected looks it up again. A draw's material proxy whose parent material changed -- its source collected and the
+  default material standing in, or the source's render proxy appearing -- updated a uniform buffer laid out for the old
+  one, which a cooked build checks and stops on; it makes the buffer again.
+
+- **A page of new CJK text no longer holds the frame after it opens.** A frame generated up to
+  `AsyncGlyphSyncBudgetPerFrame` (24) new outline glyphs on the game thread before the rest went to the worker; a CJK
+  distance-field glyph costs about 7 ms on a desktop and more on a phone, so a page of new Chinese text held one frame
+  for over 200 ms. `AsyncGlyphSyncBudgetMs` (2 ms, *Project Settings ▸ Plugins ▸ DreamUI ▸ Text*) now also stops the
+  frame's synchronous glyphs once what it has spent on them, plus what a glyph has cost lately, would pass it; a burst
+  still makes its first glyph on the frame. The rest are drawn once the worker has them, as past the count. `0` leaves
+  only the count. See [Fonts](Docs/concepts/text.md#fonts).
 - **A control you resized keeps its size.** A Button, TextInput, SpinBox, Dropdown, ProgressBar, scroll bar, Toggle,
   RadioButton or key selector dragged taller in the designer -- or given a height in a `.dui` or the details panel --
   went back to its style's height on the next compile, preview rebuild or any edit that rebuilt it (a Tool Tip Text, say):

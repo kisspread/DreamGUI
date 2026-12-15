@@ -26,11 +26,11 @@ own whose names deliberately follow UMG's, and where a name could not be kept th
 | --- | --- |
 | Plugin version | `1.0.0`, the first public release (the development builds before it were numbered 1.x, 2.0 and 2.1; see the [changelog](changelog/index.md)) |
 | Engine | Unreal Engine `5.8`, a source build or an Epic launcher install; the source also compiles on `5.5` and `5.6` (see [Platforms](guides/platforms.md#engine-versions)) |
-| Platform | Win64 is the only platform built and run (see [Platforms](guides/platforms.md)) |
+| Platform | Win64, with the whole automation suite; Android arm64 has had one handset smoke test (see [Platforms](guides/platforms.md)) |
 | Runtime modules | `DreamGUIRenderer`, `DreamGUI`, `DreamGUIInput`, `DreamGUIControls`, `DreamGUIExtensions`, `DreamGUISamples`, `DreamTween` |
 | Editor-side modules | `DreamGUIEditor`, `DreamGUIK2Nodes` (`UncookedOnly`), `DreamGUITests` (`Editor`) |
 | Plugin dependency | `EnhancedInput` (the plugin enables it itself) |
-| Source files | `.dui`, under a project's or a plugin's `DUI/` directory |
+| Source files | `.dui`, under a project's or a plugin's `DreamSource/UI/` folder (an older project's `DUI/` is still read) |
 | Project settings | *Project Settings ▸ Plugins ▸ Dream GUI* and *Project Settings ▸ Plugins ▸ DreamUI* |
 | License | MIT |
 | Origin | A fork of [LGUI / LexUI](https://github.com/liufei2008/LGUI) by Lex Liu — not a drop-in replacement for it |
