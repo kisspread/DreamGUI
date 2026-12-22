@@ -11,6 +11,11 @@ after 3 for 2.1.0 -- so the engine never takes 1.0.0 for the older of the two.
 
 ## Unreleased
 
+### Changed
+
+- Shader and Niagara sources now live under `DreamSource/Shader` and `DreamSource/FX`.
+  Packaged plugins include these sources and the UI presets under `DreamSource/UI`.
+
 ### New
 
 - **Android arm64 builds, cooks and runs on a handset.** A UE 5.8.4 Development game built with Android clang, its content
